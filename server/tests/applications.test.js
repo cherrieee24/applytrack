@@ -157,6 +157,24 @@ describe('PATCH /api/applications/:id', () => {
     expect(res.body.data.deadline).toBeNull();
   });
 
+  test('returns 409 instead of overwriting when the application changed since it was loaded', async () => {
+    const { body } = await create({ company: 'Acme', role: 'Intern' });
+    const url = `${api}/${body.data.id}`;
+
+    // Simulate two overlapping PATCHes: request B loads the document, request A saves first.
+    const stale = await Application.findById(body.data.id);
+    await request(app).patch(url).send({ status: 'Interview' }).expect(200);
+
+    const findById = jest.spyOn(Application, 'findById').mockResolvedValueOnce(stale);
+    const res = await request(app).patch(url).send({ status: 'Rejected' }).expect(409);
+    findById.mockRestore();
+
+    expect(res.body.error.message).toMatch(/changed by another request/);
+    const saved = await Application.findById(body.data.id);
+    expect(saved.status).toBe('Interview');
+    expect(saved.statusHistory.map((h) => h.status)).toEqual(['Applied', 'Interview']);
+  });
+
   test('returns 400 for an empty or invalid update and 404 for a missing id', async () => {
     const { body } = await create({ company: 'Acme', role: 'Intern' });
     await request(app).patch(`${api}/${body.data.id}`).send({}).expect(400);

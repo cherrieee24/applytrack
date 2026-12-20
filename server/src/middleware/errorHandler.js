@@ -12,7 +12,11 @@ function errorHandler(err, _req, res, _next) {
   let message = err.message || 'Internal server error';
   let details = err.details;
 
-  if (err instanceof mongoose.Error.ValidationError) {
+  if (err instanceof mongoose.Error.VersionError) {
+    // Raised by optimisticConcurrency when the document changed between load and save.
+    statusCode = 409;
+    message = 'This application was changed by another request. Reload it and try again.';
+  } else if (err instanceof mongoose.Error.ValidationError) {
     statusCode = 400;
     message = 'Validation failed';
     details = Object.fromEntries(Object.entries(err.errors).map(([field, e]) => [field, e.message]));

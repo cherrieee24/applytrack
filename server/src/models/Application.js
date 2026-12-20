@@ -33,7 +33,9 @@ const applicationSchema = new mongoose.Schema(
     notes: { type: String, trim: true, default: '', maxlength: LIMITS.notes },
     statusHistory: { type: [statusChangeSchema], default: [] },
   },
-  { timestamps: true }
+  // optimisticConcurrency: save() only succeeds if __v still matches what was loaded,
+  // so two overlapping PATCHes can't silently overwrite each other (VersionError -> 409).
+  { timestamps: true, optimisticConcurrency: true }
 );
 
 // Keep an audit trail of every status change (including the initial status).
