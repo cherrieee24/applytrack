@@ -72,6 +72,17 @@ describe('GET /api/applications', () => {
     expect(byType.body.data.map((a) => a.company)).toEqual(['Initech']);
   });
 
+  test('filters by priority', async () => {
+    await create({ company: 'Umbrella', role: 'ML Intern', priority: 'High' });
+    await create({ company: 'Hooli', role: 'SRE Intern', priority: 'High' });
+    await create({ company: 'Vandelay', role: 'Ops Intern', priority: 'Low' });
+
+    const res = await request(app).get(`${api}?priority=High&sort=company`).expect(200);
+    expect(res.body.data.map((a) => a.company)).toEqual(['Hooli', 'Umbrella']);
+    expect(res.body.data.every((a) => a.priority === 'High')).toBe(true);
+    expect(res.body.pagination.total).toBe(2);
+  });
+
   test('searches company, role and location case-insensitively', async () => {
     const res = await request(app).get(`${api}?search=remote`).expect(200);
     expect(res.body.data.map((a) => a.company)).toEqual(['Globex']);
